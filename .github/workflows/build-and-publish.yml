@@ -1,0 +1,49 @@
+name: Build and Publish to GCP Artifact Registry
+
+on:
+  push:
+    branches:
+      - stage
+      - release
+  pull_request:
+    branches:
+      - stage
+      - release
+
+jobs:  
+  read-config:
+    runs-on: ubuntu-latest
+    outputs:
+      package_name: ${{ steps.props.outputs.package_name }}
+      jar_file_name: ${{ steps.props.outputs.jar_file_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read gradle.properties
+        id: props
+        run: |
+          get_prop () {
+            grep -E "^$1\s*=" gradle.properties | cut -d'=' -f2 | tr -d ' '
+          }
+
+          PACKAGE_NAME="$(get_prop projectGroup):$(get_prop artifactBaseName)"
+          JAR_FILE_NAME="$(get_prop JAR_FILE_NAME)"
+
+          echo "package_name=$PACKAGE_NAME" >> $GITHUB_OUTPUT
+          echo "jar_file_name=$JAR_FILE_NAME" >> $GITHUB_OUTPUT
+
+  build-and-publish:
+    needs: read-config
+    if: github.event_name == 'push'
+    uses: onlinesales-ai/reusable-workflows/.github/workflows/build-gradle-java-shared-lib.yml@main
+    with:
+      java_version: '25'
+      java_distribution: 'temurin'
+      build_file: 'build.gradle.kts'
+      gradle_wrapper_path: 'gradle-wrapper/gradlew'
+
+      package_name: ${{ needs.read-config.outputs.package_name }}
+      jar_file_name: ${{ needs.read-config.outputs.jar_file_name }}
+
+      # GCP Configuration (attempting to access vars directly - this will NOT work)
+      environment: ${{ github.ref_name == 'release' && 'prod' || github.ref_name == 'stage' && 'stage' }}

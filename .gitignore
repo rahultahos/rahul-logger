@@ -1,0 +1,23 @@
+# Gradle build artifacts
+.gradle/
+build/
+
+# Local JAR dependencies (download manually)
+libs/*.jar
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Gradle wrapper jar (optional - keep it for reproducible builds)
+# gradle/wrapper/gradle-wrapper.jar
